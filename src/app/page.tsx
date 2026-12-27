@@ -339,7 +339,7 @@ export default function Home() {
       </section>
 
       <footer className="border-t border-slate-800 py-8 text-center text-slate-500 text-sm">
-        © {new Date().getFullYear()} CampusVault. Built for students, powered by students.
+        © 2026 CampusVault. Built for students, powered by students.
       </footer>
     </main>
   );
