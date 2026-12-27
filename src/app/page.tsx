@@ -29,6 +29,13 @@ const categories = [
   "Practicals",
 ];
 
+function formatResourceDate(value: string | null | undefined) {
+  if (!value) return "";
+
+  // Format the database date without creating a Date object.
+  return value.slice(0, 10);
+}
+
 export default function Home() {
   const supabase = createClient();
   const router = useRouter();
@@ -60,7 +67,7 @@ export default function Home() {
     }
 
     loadPage();
-  }, []);
+  }, [supabase]);
 
   const filteredResources = useMemo(() => {
     return resources.filter((resource) => {
@@ -120,6 +127,7 @@ export default function Home() {
             <Link href="/" className="hover:text-blue-400">
               Explore
             </Link>
+
             <Link href="/chat" className="hover:text-blue-400">
               AI Assistant
             </Link>
@@ -129,6 +137,7 @@ export default function Home() {
                 <span className="text-slate-400">
                   {user.user_metadata?.full_name || user.email}
                 </span>
+
                 <button
                   onClick={handleLogout}
                   className="text-red-400 hover:text-red-300"
@@ -141,6 +150,7 @@ export default function Home() {
                 <Link href="/login" className="hover:text-blue-400">
                   Login
                 </Link>
+
                 <Link
                   href="/register"
                   className="bg-blue-600 hover:bg-blue-700 px-5 py-2.5 rounded-lg text-white"
@@ -280,14 +290,17 @@ export default function Home() {
         ) : filteredResources.length === 0 ? (
           <div className="text-center bg-slate-900 border border-slate-800 rounded-2xl py-16 px-5">
             <div className="text-5xl mb-5">📂</div>
+
             <h3 className="text-xl font-semibold mb-2">
               No resources found yet
             </h3>
+
             <p className="text-slate-400 mb-6">
               {search
                 ? "Try another search term or category."
                 : "Be one of the first students to share academic resources."}
             </p>
+
             <Link
               href={user ? "/upload" : "/register"}
               className="inline-block bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg"
@@ -306,8 +319,9 @@ export default function Home() {
                   <span className="text-xs bg-blue-950 text-blue-300 px-3 py-1 rounded-full">
                     {resource.category}
                   </span>
+
                   <span className="text-xs text-slate-500">
-                    {new Date(resource.created_at).toLocaleDateString()}
+                    {formatResourceDate(resource.created_at)}
                   </span>
                 </div>
 
