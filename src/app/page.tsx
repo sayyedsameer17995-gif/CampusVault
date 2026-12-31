@@ -22,17 +22,16 @@ type Resource = {
 
 const categories = [
   "All Resources",
-  "Notes",
+  "Study Notes",
   "Question Papers",
   "Question Banks",
   "Assignments",
   "Practicals",
+  "Other",
 ];
 
 function formatResourceDate(value: string | null | undefined) {
   if (!value) return "";
-
-  // Format the database date without creating a Date object.
   return value.slice(0, 10);
 }
 
@@ -43,6 +42,9 @@ export default function Home() {
   const [resources, setResources] = useState<Resource[]>([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All Resources");
+  const [subject, setSubject] = useState("All Subjects");
+  const [branch, setBranch] = useState("All Branches");
+  const [semester, setSemester] = useState("All Semesters");
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -69,12 +71,24 @@ export default function Home() {
     loadPage();
   }, [supabase]);
 
+  const subjects = useMemo(
+    () =>
+      Array.from(
+        new Set(resources.map((r) => r.subject?.trim()).filter(Boolean))
+      ).sort() as string[],
+    [resources]
+  );
+
+  const branches = useMemo(
+    () =>
+      Array.from(
+        new Set(resources.map((r) => r.branch?.trim()).filter(Boolean))
+      ).sort() as string[],
+    [resources]
+  );
+
   const filteredResources = useMemo(() => {
     return resources.filter((resource) => {
-      const matchesCategory =
-        category === "All Resources" ||
-        resource.category.toLowerCase() === category.toLowerCase();
-
       const text = [
         resource.title,
         resource.description,
@@ -82,14 +96,44 @@ export default function Home() {
         resource.subject,
         resource.branch,
         resource.semester,
+        resource.file_name,
       ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
 
-      return matchesCategory && text.includes(search.toLowerCase());
+      const matchesSearch = text.includes(search.trim().toLowerCase());
+
+      const matchesCategory =
+        category === "All Resources" ||
+        resource.category.toLowerCase() === category.toLowerCase();
+
+      const matchesSubject =
+        subject === "All Subjects" || resource.subject === subject;
+
+      const matchesBranch =
+        branch === "All Branches" || resource.branch === branch;
+
+      const matchesSemester =
+        semester === "All Semesters" || resource.semester === semester;
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesSubject &&
+        matchesBranch &&
+        matchesSemester
+      );
     });
-  }, [resources, search, category]);
+  }, [resources, search, category, subject, branch, semester]);
+
+  function clearFilters() {
+    setSearch("");
+    setCategory("All Resources");
+    setSubject("All Subjects");
+    setBranch("All Branches");
+    setSemester("All Semesters");
+  }
 
   async function downloadResource(resource: Resource) {
     if (!user) {
@@ -118,12 +162,12 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       <header className="border-b border-slate-800 bg-slate-950/95">
-        <div className="max-w-7xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
           <Link href="/" className="text-2xl font-bold text-blue-400">
             CampusVault<span className="text-white">.</span>
           </Link>
 
-          <nav className="flex flex-wrap items-center gap-5 text-sm text-slate-300">
+          <nav className="w-full sm:w-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-3 sm:gap-5 text-sm text-slate-300">
             <Link href="/" className="hover:text-blue-400">
               Explore
             </Link>
@@ -134,7 +178,11 @@ export default function Home() {
 
             {user ? (
               <>
-                <span className="text-slate-400">
+                <Link href="/profile" className="hover:text-blue-400">
+                  Profile
+                </Link>
+
+                <span className="text-slate-400 max-w-36 truncate">
                   {user.user_metadata?.full_name || user.email}
                 </span>
 
@@ -153,7 +201,7 @@ export default function Home() {
 
                 <Link
                   href="/register"
-                  className="bg-blue-600 hover:bg-blue-700 px-5 py-2.5 rounded-lg text-white"
+                  className="bg-blue-600 hover:bg-blue-700 px-4 py-2.5 rounded-lg text-white"
                 >
                   Join CampusVault
                 </Link>
@@ -163,45 +211,44 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="max-w-7xl mx-auto px-6 pt-20 pb-16 text-center">
-        <p className="text-blue-400 font-semibold mb-4">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-12 sm:pb-16 text-center">
+        <p className="text-blue-400 font-semibold mb-4 text-sm sm:text-base">
           YOUR ACADEMIC KNOWLEDGE COMMUNITY
         </p>
 
-        <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-6">
+        <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold leading-tight mb-6">
           All your study materials.
           <br />
           <span className="text-blue-400">One place.</span>
         </h1>
 
-        <p className="max-w-2xl mx-auto text-slate-400 text-lg mb-10">
-          Discover notes, question papers, assignments and practical
-          files shared by students. Stop searching through endless
-          WhatsApp messages.
+        <p className="max-w-2xl mx-auto text-slate-400 text-base sm:text-lg mb-8 sm:mb-10">
+          Discover notes, question papers, assignments and practical files
+          shared by students. Stop searching through endless WhatsApp messages.
         </p>
 
-        <div className="max-w-2xl mx-auto flex gap-3">
+        <div className="max-w-2xl mx-auto flex flex-col sm:flex-row gap-3">
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search subjects, notes, question papers..."
-            className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-5 py-4 outline-none focus:border-blue-500"
+            className="w-full flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-4 sm:px-5 py-3.5 sm:py-4 outline-none focus:border-blue-500"
           />
 
           <button
-            onClick={() => {
-              document.getElementById("resources")?.scrollIntoView({
-                behavior: "smooth",
-              });
-            }}
-            className="bg-blue-600 hover:bg-blue-700 px-6 rounded-xl font-semibold"
+            onClick={() =>
+              document
+                .getElementById("resources")
+                ?.scrollIntoView({ behavior: "smooth" })
+            }
+            className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 px-6 py-3.5 sm:py-4 rounded-xl font-semibold"
           >
             Search
           </button>
         </div>
 
-        <div className="mt-8 flex justify-center gap-4 flex-wrap">
+        <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
           <Link
             href={user ? "/upload" : "/login"}
             className="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-xl font-semibold"
@@ -218,27 +265,37 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-6 pb-8">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           {[
-            { icon: "📚", title: "Study Notes", category: "Notes" },
-            { icon: "📝", title: "Question Papers", category: "Question Papers" },
-            { icon: "📖", title: "Question Banks", category: "Question Banks" },
+            { icon: "📚", title: "Study Notes", category: "Study Notes" },
+            {
+              icon: "📝",
+              title: "Question Papers",
+              category: "Question Papers",
+            },
+            {
+              icon: "📖",
+              title: "Question Banks",
+              category: "Question Banks",
+            },
             { icon: "💻", title: "Practicals", category: "Practicals" },
           ].map((item) => (
             <button
               key={item.title}
               onClick={() => {
                 setCategory(item.category);
-                document.getElementById("resources")?.scrollIntoView({
-                  behavior: "smooth",
-                });
+                document
+                  .getElementById("resources")
+                  ?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="bg-slate-900 border border-slate-800 hover:border-blue-500 rounded-xl p-6 text-left transition"
+              className="min-w-0 bg-slate-900 border border-slate-800 hover:border-blue-500 rounded-xl p-4 sm:p-6 text-left transition"
             >
-              <span className="text-3xl">{item.icon}</span>
-              <h3 className="font-semibold mt-3">{item.title}</h3>
-              <p className="text-sm text-slate-500 mt-1">
+              <span className="text-2xl sm:text-3xl">{item.icon}</span>
+              <h3 className="font-semibold mt-3 text-sm sm:text-base">
+                {item.title}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 Explore resources
               </p>
             </button>
@@ -248,12 +305,14 @@ export default function Home() {
 
       <section
         id="resources"
-        className="max-w-7xl mx-auto px-6 py-16"
+        className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16"
       >
-        <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap justify-between items-start sm:items-center gap-3 mb-8">
           <div>
-            <h2 className="text-3xl font-bold">Explore Resources</h2>
-            <p className="text-slate-400 mt-2">
+            <h2 className="text-2xl sm:text-3xl font-bold">
+              Explore Resources
+            </h2>
+            <p className="text-slate-400 mt-2 text-sm sm:text-base">
               Find useful academic materials shared by students.
             </p>
           </div>
@@ -263,20 +322,64 @@ export default function Home() {
           </span>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto pb-4 mb-6">
-          {categories.map((item) => (
-            <button
-              key={item}
-              onClick={() => setCategory(item)}
-              className={`whitespace-nowrap px-4 py-2 rounded-full text-sm ${
-                category === item
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-900 text-slate-300 border border-slate-800 hover:border-blue-500"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-3"
+          >
+            {categories.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+
+          <select
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            className="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-3"
+          >
+            <option>All Subjects</option>
+            {subjects.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+
+          <select
+            value={branch}
+            onChange={(e) => setBranch(e.target.value)}
+            className="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-3"
+          >
+            <option>All Branches</option>
+            {branches.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+
+          <select
+            value={semester}
+            onChange={(e) => setSemester(e.target.value)}
+            className="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-3"
+          >
+            <option>All Semesters</option>
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
+              <option key={item} value={String(item)}>
+                Semester {item}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
+          <p className="text-sm text-slate-400">
+            Showing {filteredResources.length} of {resources.length} resources
+          </p>
+
+          <button
+            onClick={clearFilters}
+            className="text-blue-400 hover:text-blue-300 text-sm underline"
+          >
+            Clear all filters
+          </button>
         </div>
 
         {loading ? (
@@ -288,34 +391,32 @@ export default function Home() {
             Unable to load resources: {error}
           </p>
         ) : filteredResources.length === 0 ? (
-          <div className="text-center bg-slate-900 border border-slate-800 rounded-2xl py-16 px-5">
+          <div className="text-center bg-slate-900 border border-slate-800 rounded-2xl py-12 sm:py-16 px-5">
             <div className="text-5xl mb-5">📂</div>
 
             <h3 className="text-xl font-semibold mb-2">
-              No resources found yet
+              No resources found
             </h3>
 
             <p className="text-slate-400 mb-6">
-              {search
-                ? "Try another search term or category."
-                : "Be one of the first students to share academic resources."}
+              Try changing your search or filters.
             </p>
 
-            <Link
-              href={user ? "/upload" : "/register"}
-              className="inline-block bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg"
+            <button
+              onClick={clearFilters}
+              className="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg"
             >
-              Share a Resource
-            </Link>
+              Clear Filters
+            </button>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {filteredResources.map((resource) => (
               <article
                 key={resource.id}
-                className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-blue-500 transition"
+                className="min-w-0 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 hover:border-blue-500 transition"
               >
-                <div className="flex justify-between items-center gap-3 mb-5">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
                   <span className="text-xs bg-blue-950 text-blue-300 px-3 py-1 rounded-full">
                     {resource.category}
                   </span>
@@ -325,15 +426,15 @@ export default function Home() {
                   </span>
                 </div>
 
-                <h3 className="text-lg font-semibold mb-2">
+                <h3 className="text-lg font-semibold mb-2 break-words">
                   {resource.title}
                 </h3>
 
-                <p className="text-sm text-slate-400 mb-4 line-clamp-3">
+                <p className="text-sm text-slate-400 mb-4 line-clamp-3 break-words">
                   {resource.description || "No description provided."}
                 </p>
 
-                <div className="text-xs text-slate-500 space-y-1 mb-5">
+                <div className="text-xs text-slate-500 space-y-1 mb-5 break-words">
                   {resource.subject && <p>Subject: {resource.subject}</p>}
                   {resource.branch && <p>Branch: {resource.branch}</p>}
                   {resource.semester && <p>Semester: {resource.semester}</p>}
@@ -352,7 +453,7 @@ export default function Home() {
         )}
       </section>
 
-      <footer className="border-t border-slate-800 py-8 text-center text-slate-500 text-sm">
+      <footer className="border-t border-slate-800 px-4 py-8 text-center text-slate-500 text-xs sm:text-sm">
         © 2026 CampusVault. Built for students, powered by students.
       </footer>
     </main>
